@@ -1,0 +1,18 @@
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { colors } from '../../src/theme';
+
+export default function Account() {
+  return (
+    <View style={s.page}>
+      <Text style={s.title}>Sign in</Text>
+      <Text style={s.body}>Accounts, order history and wishlist arrive with the backend (next step).</Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { flex: 1, padding: 24, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 24, fontWeight: '800', color: colors.ink },
+  body: { marginTop: 8, color: colors.muted, textAlign: 'center', maxWidth: 360 },
+});
