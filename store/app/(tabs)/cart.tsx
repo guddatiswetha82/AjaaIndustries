@@ -8,8 +8,10 @@ import { formatPrice } from '../../src/format';
 import ProductImage from '../../src/components/ProductImage';
 
 export default function Cart() {
-  const { lines, subtotal, setQty } = useCart();
+  const { lines, subtotal, setQty, ready } = useCart();
   const router = useRouter();
+
+  if (!ready) return null; // wait for the saved cart so the empty message doesn't flash
 
   if (lines.length === 0) {
     return (
