@@ -1,17 +1,20 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { getProduct } from '../../src/data/products';
+import { useCatalog } from '../../src/data/CatalogContext';
 import ProductImage from '../../src/components/ProductImage';
 import PurchasePanel from '../../src/components/PurchasePanel';
 import { colors, radius } from '../../src/theme';
 
 export default function ProductScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { getProduct, loading } = useCatalog();
   const product = getProduct(id);
   const router = useRouter();
 
-  if (!product) return <Text style={s.missing}>This product is no longer available.</Text>;
+  if (!product) {
+    return <Text style={s.missing}>{loading ? 'Loading…' : 'This product is no longer available.'}</Text>;
+  }
 
   return (
     <ScrollView contentContainerStyle={s.page}>

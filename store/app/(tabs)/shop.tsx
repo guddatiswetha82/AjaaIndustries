@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { categories, products } from '../../src/data/products';
+import { useCatalog } from '../../src/data/CatalogContext';
 import ProductCard from '../../src/components/ProductCard';
 import { colors } from '../../src/theme';
 
 export default function Shop() {
+  const { products, categories } = useCatalog();
   const params = useLocalSearchParams<{ category?: string }>();
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
@@ -20,7 +21,7 @@ export default function Shop() {
           (category === 'all' || p.category === category) &&
           p.name.toLowerCase().includes(query.trim().toLowerCase())
       ),
-    [category, query]
+    [products, category, query]
   );
 
   const tabs = [{ id: 'all', name: 'All' }, ...categories];

@@ -1,12 +1,23 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { categories, products } from '../../src/data/products';
+import { Product } from '../../src/data/products';
+import { useCatalog } from '../../src/data/CatalogContext';
 import ProductCard from '../../src/components/ProductCard';
-import { colors, config, radius } from '../../src/theme';
+import { colors, radius } from '../../src/theme';
 import { formatPrice } from '../../src/format';
 
-function Grid({ items }: { items: typeof products }) {
+function Section({ title, items }: { title: string; items: Product[] }) {
+  if (items.length === 0) return null;
+  return (
+    <>
+      <Text style={s.h2}>{title}</Text>
+      <Grid items={items} />
+    </>
+  );
+}
+
+function Grid({ items }: { items: Product[] }) {
   return (
     <View style={s.grid}>
       {items.map((p) => (
@@ -18,6 +29,7 @@ function Grid({ items }: { items: typeof products }) {
 
 export default function Home() {
   const router = useRouter();
+  const { products, categories, settings } = useCatalog();
   return (
     <ScrollView contentContainerStyle={s.page}>
       <View style={s.wrap}>
@@ -27,7 +39,7 @@ export default function Home() {
           <Pressable style={s.cta} onPress={() => router.push('/shop')}>
             <Text style={s.ctaText}>Shop all products</Text>
           </Pressable>
-          <Text style={s.ship}>Free shipping above {formatPrice(config.freeShippingAbove)}</Text>
+          <Text style={s.ship}>Free shipping above {formatPrice(settings.freeShippingAbove)}</Text>
         </View>
 
         <Text style={s.h2}>Categories</Text>
@@ -40,17 +52,11 @@ export default function Home() {
           ))}
         </ScrollView>
 
-        <Text style={s.h2}>Best sellers</Text>
-        <Grid items={products.filter((p) => p.bestSeller)} />
-
-        <Text style={s.h2}>Newly added</Text>
-        <Grid items={products.filter((p) => p.isNew)} />
-
-        <Text style={s.h2}>Veg pickles</Text>
-        <Grid items={products.filter((p) => p.category === 'veg-pickles')} />
-
-        <Text style={s.h2}>Non-veg pickles</Text>
-        <Grid items={products.filter((p) => p.category === 'non-veg-pickles')} />
+        <Section title="Best sellers" items={products.filter((p) => p.bestSeller)} />
+        <Section title="Newly added" items={products.filter((p) => p.isNew)} />
+        {categories.map((c) => (
+          <Section key={c.id} title={c.name} items={products.filter((p) => p.category === c.id)} />
+        ))}
       </View>
     </ScrollView>
   );

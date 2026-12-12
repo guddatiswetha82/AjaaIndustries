@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router';
 import { CartProvider } from '../src/context/CartContext';
+import { CatalogProvider } from '../src/data/CatalogContext';
 import { colors } from '../src/theme';
 
 export default function RootLayout() {
   return (
+    <CatalogProvider>
     <CartProvider>
       <Stack
         screenOptions={{
@@ -16,5 +18,6 @@ export default function RootLayout() {
         <Stack.Screen name="product/[id]" options={{ title: '' }} />
       </Stack>
     </CartProvider>
+    </CatalogProvider>
   );
 }
