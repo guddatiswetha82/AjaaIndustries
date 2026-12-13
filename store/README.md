@@ -8,3 +8,4 @@ One Expo (React Native) codebase. Files here go inside the Expo project in `stor
     npm run reset-project        # empties the starter app (choose to delete app-example)
     # copy `app/` and `src/` from this folder into `store/`, replacing existing files
     npx expo start               # press w (web), a (Android), i (iOS), or scan the QR in Expo Go
+ 
