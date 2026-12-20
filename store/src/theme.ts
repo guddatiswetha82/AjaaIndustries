@@ -15,5 +15,5 @@ export const radius = { sm: 8, md: 14, lg: 22 };
 export const config = {
   brand: 'Ajaa Industries',
   freeShippingAbove: 999,
-  whatsappNumber: '910000000000', // TODO: your number with country code, no +
+  whatsappNumber: '919154462626',
 };

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 import {
   Pressable,
@@ -6,9 +6,10 @@ import {
   StyleSheet,
   Text,
   View,
+  Platform,
 } from 'react-native';
 
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Product } from '../../src/data/products';
 
@@ -21,6 +22,7 @@ import PickleHeroCarousel from '../../src/components/PickleHeroCarousel';
 import { colors } from '../../src/theme';
 
 import { formatPrice } from '../../src/format';
+import PageVisitCounter from '../../src/components/PageVisitCounter';
 
 
 function Section({
@@ -56,6 +58,14 @@ function Section({
 export default function Home() {
 
   const router = useRouter();
+  const { market } = useLocalSearchParams<{ market?: string }>();
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || market !== 'india') return;
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `ajaa-market=retail; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    router.replace('/');
+  }, [market, router]);
 
   const {
     products,
@@ -155,6 +165,8 @@ export default function Home() {
         </View>
 
       </View>
+
+      <PageVisitCounter page="home" />
 
     </ScrollView>
 

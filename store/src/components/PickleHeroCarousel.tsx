@@ -11,18 +11,26 @@ import {
 } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { Product } from '../data/products';
+import { Product, priceFor, weightsOf } from '../data/products';
+import { formatUSD, importerPriceUSD } from '../format';
 import { colors, radius } from '../theme';
 
 const ROTATE_INTERVAL = 4500;
 
 export default function PickleHeroCarousel({
   products,
+  mode = 'retail',
+  onAction,
 }: {
   products: Product[];
+  mode?: 'retail' | 'importer';
+  onAction?: (product: Product) => void;
 }) {
   const router = useRouter();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<any>(null);
+  const currentPageRef = useRef(0);
+  const lastOffsetRef = useRef(0);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { width } = useWindowDimensions();
 
@@ -36,24 +44,78 @@ export default function PickleHeroCarousel({
     );
   }, [products]);
 
+  const hasLoop = slides.length > 1;
+  const renderedSlides = useMemo(
+    () => hasLoop ? [slides[slides.length - 1], ...slides, slides[0]] : slides,
+    [hasLoop, slides]
+  );
+
   const bannerWidth = Math.min(width - 32, 1068);
 
   const bannerHeight = width < 600 ? 260 : 320;
+
+  const finishAtPage = (page: number) => {
+    if (!hasLoop) {
+      currentPageRef.current = page;
+      setActiveIndex(page);
+      return;
+    }
+
+    if (page === 0) {
+      // The leading copy is the last slide. Jump to its real copy after the
+      // animated scroll has finished, keeping the visible slide unchanged.
+      currentPageRef.current = slides.length;
+      scrollRef.current?.scrollTo({ x: slides.length * bannerWidth, animated: false });
+      setActiveIndex(slides.length - 1);
+      return;
+    }
+
+    if (page === slides.length + 1) {
+      // The trailing copy is the first slide. Move back to its real copy.
+      currentPageRef.current = 1;
+      scrollRef.current?.scrollTo({ x: bannerWidth, animated: false });
+      setActiveIndex(0);
+      return;
+    }
+
+    currentPageRef.current = page;
+    setActiveIndex(page - 1);
+  };
+
+  const finishAtOffset = (offset: number) => {
+    if (bannerWidth <= 0) return;
+    const page = Math.round(offset / bannerWidth);
+    finishAtPage(page);
+  };
+
+  const handleScroll = (offset: number) => {
+    if (bannerWidth <= 0) return;
+    lastOffsetRef.current = offset;
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    // ScrollView momentum-end is not consistent across web and native for
+    // programmatic scrolls. Debouncing scroll events catches both platforms.
+    settleTimerRef.current = setTimeout(() => finishAtOffset(lastOffsetRef.current), 120);
+  };
+
+  useEffect(() => {
+    currentPageRef.current = hasLoop ? 1 : 0;
+    setActiveIndex(0);
+    scrollRef.current?.scrollTo({ x: hasLoop ? bannerWidth : 0, animated: false });
+  }, [bannerWidth, hasLoop, slides.length]);
+
+  useEffect(() => () => {
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (slides.length < 2) return;
 
     const timer = setInterval(() => {
-      setActiveIndex((current) => {
-        const next = (current + 1) % slides.length;
-
-        scrollRef.current?.scrollTo({
-          x: next * bannerWidth,
-          animated: true,
-        });
-
-        return next;
-      });
+      const nextPage = currentPageRef.current + 1;
+      const nextIndex = (nextPage - 1) % slides.length;
+      currentPageRef.current = nextPage;
+      setActiveIndex(nextIndex);
+      scrollRef.current?.scrollTo({ x: nextPage * bannerWidth, animated: true });
     }, ROTATE_INTERVAL);
 
     return () => clearInterval(timer);
@@ -66,27 +128,21 @@ export default function PickleHeroCarousel({
 
       <ScrollView
         ref={scrollRef}
+        contentOffset={{ x: hasLoop ? bannerWidth : 0, y: 0 }}
         horizontal
         pagingEnabled
         snapToInterval={bannerWidth}
         decelerationRate="fast"
         showsHorizontalScrollIndicator={false}
         style={{ width: bannerWidth }}
-        onMomentumScrollEnd={(event) => {
-          const index = Math.round(
-            event.nativeEvent.contentOffset.x / bannerWidth
-          );
-
-          setActiveIndex(
-            Math.min(index, slides.length - 1)
-          );
-        }}
+        onScroll={(event) => handleScroll(event.nativeEvent.contentOffset.x)}
+        onMomentumScrollEnd={(event) => finishAtOffset(event.nativeEvent.contentOffset.x)}
       >
 
-        {slides.map((product) => (
+        {renderedSlides.map((product, index) => (
 
           <View
-            key={product.id}
+            key={`${product.id}-${index}`}
             style={[
               styles.slide,
               {
@@ -107,18 +163,23 @@ export default function PickleHeroCarousel({
               </Text>
 
               <Text style={styles.description}>
-                Tradition in every bite,
-                purity in every jar.
+                {mode === 'importer'
+                  ? 'Authentic Andhra pickles, priced for export.'
+                  : 'Tradition in every bite, purity in every jar.'}
               </Text>
+
+              {mode === 'importer' && weightsOf(product)[0] && (
+                <Text style={styles.exportPrice}>
+                  Ex-workshop from {formatUSD(importerPriceUSD(priceFor(product, weightsOf(product)[0])))} / {weightsOf(product)[0]}
+                </Text>
+              )}
 
               <Pressable
                 style={styles.button}
-                onPress={() =>
-                  router.push(`/product/${product.id}`)
-                }
+                onPress={() => onAction ? onAction(product) : router.push(`/product/${product.id}`)}
               >
                 <Text style={styles.buttonText}>
-                  Shop This Pickle →
+                  {mode === 'importer' ? 'View Export Prices →' : 'Shop This Pickle →'}
                 </Text>
               </Pressable>
 
@@ -177,9 +238,17 @@ export default function PickleHeroCarousel({
               key={product.id}
               onPress={() => {
                 setActiveIndex(index);
-
+                let page = hasLoop ? index + 1 : index;
+                // If a user chooses the opposite edge dot, animate through
+                // the adjacent clone instead of crossing every slide.
+                if (hasLoop && index === 0 && currentPageRef.current === slides.length) {
+                  page = slides.length + 1;
+                } else if (hasLoop && index === slides.length - 1 && currentPageRef.current === 1) {
+                  page = 0;
+                }
+                currentPageRef.current = page;
                 scrollRef.current?.scrollTo({
-                  x: index * bannerWidth,
+                  x: page * bannerWidth,
                   animated: true,
                 });
               }}
@@ -250,6 +319,13 @@ const styles = StyleSheet.create({
     color: '#F0DFC1',
     fontSize: 14,
     lineHeight: 21,
+    marginTop: 10,
+  },
+
+  exportPrice: {
+    color: '#F3CA74',
+    fontSize: 14,
+    fontWeight: '800',
     marginTop: 10,
   },
 

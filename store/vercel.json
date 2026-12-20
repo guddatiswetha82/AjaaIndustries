@@ -1,1 +1,28 @@
-{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/importers",
+      "permanent": false,
+      "missing": [
+        {
+          "type": "header",
+          "key": "x-vercel-ip-country",
+          "value": "IN"
+        },
+        {
+          "type": "cookie",
+          "key": "ajaa-market",
+          "value": "retail"
+        },
+        {
+          "type": "query",
+          "key": "market",
+          "value": "india"
+        }
+      ]
+    }
+  ],
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

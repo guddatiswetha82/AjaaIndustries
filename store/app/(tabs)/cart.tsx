@@ -4,13 +4,14 @@ import { useRouter } from 'expo-router';
 import { CartLine, useCart } from '../../src/context/CartContext';
 import { useCatalog } from '../../src/data/CatalogContext';
 import { supabase } from '../../src/lib/supabase';
-import { Address, PlacedOrder, orderMessage, placeOrder, whatsappReady, whatsappUrl } from '../../src/lib/orders';
+import { Address, PlacedOrder, orderMessage, placeOrder, whatsappUrl } from '../../src/lib/orders';
 import { priceFor } from '../../src/data/products';
 import { colors, radius } from '../../src/theme';
 import { formatPrice } from '../../src/format';
 import ProductImage from '../../src/components/ProductImage';
+import PageVisitCounter from '../../src/components/PageVisitCounter';
 
-type Placed = { order: PlacedOrder; name: string; phone: string; address: Address; lines: CartLine[] };
+type Placed = { order: PlacedOrder | null; subtotal: number; shippingFee: number; total: number; name: string; phone: string; address: Address; lines: CartLine[] };
 
 function Field({ label, error, ...props }: TextInputProps & { label: string; error?: string }) {
   return (
@@ -24,7 +25,7 @@ function Field({ label, error, ...props }: TextInputProps & { label: string; err
 
 export default function Cart() {
   const { lines, subtotal, setQty, clear, ready } = useCart();
-  const { settings, source, loading, error: catalogError, reload } = useCatalog();
+  const { settings, source } = useCatalog();
   const router = useRouter();
 
   const [form, setForm] = useState({ name: '', phone: '', email: '', line1: '', line2: '', city: '', state: '', pincode: '', notes: '' });
@@ -36,9 +37,7 @@ export default function Cart() {
 
   if (!ready) return null; // wait for the saved cart so "empty" doesn't flash
 
-  const dbMode = !!supabase;                 // orders are saved in the database
-  const canOrder = dbMode && source === 'live';
-  const waNumber = settings.whatsappNumber;
+  const canSaveOrder = !!supabase && source === 'live';
   const shipping = subtotal >= settings.freeShippingAbove ? 0 : settings.shippingFee;
 
   const errs = {
@@ -56,13 +55,27 @@ export default function Cart() {
   const submit = async () => {
     setTried(true);
     setOrderError('');
-    if (!valid || placing || !canOrder) return;
+    if (!valid || placing) return;
     setPlacing(true);
     try {
       const address: Address = { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode };
-      const order = await placeOrder({ name: form.name, phone: form.phone, email: form.email, address, notes: form.notes, lines });
-      setPlaced({ order, name: form.name.trim(), phone: form.phone.trim(), address, lines: [...lines] });
-      clear();
+      const shippingFee = subtotal >= settings.freeShippingAbove ? 0 : settings.shippingFee;
+      const total = subtotal + shippingFee;
+      // Open WhatsApp directly from the submit gesture so mobile browsers do not
+      // block it after an asynchronous database request.
+      await Linking.openURL(whatsappUrl(orderMessage({
+        name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(), address, notes: form.notes.trim(), lines,
+        subtotal, shippingFee, total,
+      })));
+      let order: PlacedOrder | null = null;
+      if (canSaveOrder) {
+        try {
+          order = await placeOrder({ name: form.name, phone: form.phone, email: form.email, address, notes: form.notes, lines });
+        } catch (e) {
+          console.warn('The WhatsApp order was prepared, but the database copy could not be saved.', e);
+        }
+      }
+      setPlaced({ order, subtotal, shippingFee, total, name: form.name.trim(), phone: form.phone.trim(), address, lines: [...lines] });
     } catch (e: any) {
       setOrderError(e?.message || 'Something went wrong. Please try again.');
     } finally {
@@ -76,17 +89,16 @@ export default function Cart() {
     const send = () =>
       Linking.openURL(
         whatsappUrl(
-          waNumber,
           orderMessage({
-            orderNo: order.orderNo, name: placed.name, phone: placed.phone, address: placed.address, lines: placed.lines,
-            subtotal: order.subtotal, shippingFee: order.shippingFee, total: order.total,
+            orderNo: order?.orderNo, name: placed.name, phone: placed.phone, email: form.email.trim(), address: placed.address, notes: form.notes.trim(), lines: placed.lines,
+            subtotal: placed.subtotal, shippingFee: placed.shippingFee, total: placed.total,
           })
         )
       );
     return (
       <ScrollView contentContainerStyle={s.page}>
         <View style={s.wrap}>
-          <Text style={s.doneTitle}>Order #{order.orderNo} saved</Text>
+          <Text style={s.doneTitle}>{order ? `Order #${order.orderNo} ready` : 'Order ready to send'}</Text>
           <Text style={s.doneSub}>Thank you, {placed.name}.</Text>
           <View style={s.card}>
             {placed.lines.map((l) => (
@@ -95,22 +107,17 @@ export default function Cart() {
                 <Text style={s.rowText}>{formatPrice(priceFor(l.product, l.weight) * l.qty)}</Text>
               </View>
             ))}
-            <View style={s.row}><Text style={s.rowText}>Subtotal</Text><Text style={s.rowText}>{formatPrice(order.subtotal)}</Text></View>
-            <View style={s.row}><Text style={s.rowText}>Shipping</Text><Text style={s.rowText}>{order.shippingFee === 0 ? 'Free' : formatPrice(order.shippingFee)}</Text></View>
-            <View style={[s.row, s.totalRow]}><Text style={s.totalLabel}>Total</Text><Text style={s.totalValue}>{formatPrice(order.total)}</Text></View>
+            <View style={s.row}><Text style={s.rowText}>Subtotal</Text><Text style={s.rowText}>{formatPrice(placed.subtotal)}</Text></View>
+            <View style={s.row}><Text style={s.rowText}>Shipping</Text><Text style={s.rowText}>{placed.shippingFee === 0 ? 'Free' : formatPrice(placed.shippingFee)}</Text></View>
+            <View style={[s.row, s.totalRow]}><Text style={s.totalLabel}>Total</Text><Text style={s.totalValue}>{formatPrice(placed.total)}</Text></View>
           </View>
-          {whatsappReady(waNumber) ? (
-            <>
-              <Text style={s.note}>Send your order to us on WhatsApp so we can confirm it and arrange payment.</Text>
-              <Pressable style={s.btn} onPress={send} accessibilityRole="button"><Text style={s.btnText}>Send on WhatsApp</Text></Pressable>
-            </>
-          ) : (
-            <Text style={s.note}>We have your order and will contact you on {placed.phone} to confirm it and arrange payment.</Text>
-          )}
-          <Pressable onPress={() => { setPlaced(null); setTried(false); router.push('/shop'); }}>
+          <Text style={s.note}>WhatsApp is open with your order details. Tap Send there to place the order, then return here and continue shopping. We’ll confirm availability and payment with you.</Text>
+          <Pressable style={s.btn} onPress={send} accessibilityRole="button"><Text style={s.btnText}>Open WhatsApp again</Text></Pressable>
+          <Pressable onPress={() => { clear(); setPlaced(null); setTried(false); router.push('/shop'); }}>
             <Text style={s.link}>Continue shopping</Text>
           </Pressable>
         </View>
+        <PageVisitCounter page="cart" />
       </ScrollView>
     );
   }
@@ -118,18 +125,18 @@ export default function Cart() {
   // ---------- empty cart ----------
   if (lines.length === 0) {
     return (
-      <View style={s.empty}>
-        <Text style={s.emptyText}>Your cart is empty.</Text>
-        <Pressable style={s.btn} onPress={() => router.push('/shop')}><Text style={s.btnText}>Browse products</Text></Pressable>
+      <View style={{ flex: 1 }}>
+        <View style={s.empty}>
+          <Text style={s.emptyText}>Your cart is empty.</Text>
+          <Pressable style={s.btn} onPress={() => router.push('/shop')}><Text style={s.btnText}>Browse products</Text></Pressable>
+        </View>
+        <PageVisitCounter page="cart" />
       </View>
     );
   }
 
   // ---------- cart + checkout ----------
   const toFree = settings.freeShippingAbove - subtotal;
-  const orderViaWhatsAppOnly = () =>
-    Linking.openURL(whatsappUrl(waNumber, orderMessage({ lines, subtotal, total: subtotal })));
-
   return (
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
       <View style={s.wrap}>
@@ -150,27 +157,14 @@ export default function Cart() {
 
         <View style={s.card}>
           <View style={s.row}><Text style={s.rowText}>Subtotal</Text><Text style={s.rowText}>{formatPrice(subtotal)}</Text></View>
-          {dbMode ? (
-            <>
-              <View style={s.row}><Text style={s.rowText}>Shipping</Text><Text style={s.rowText}>{shipping === 0 ? 'Free' : formatPrice(shipping)}</Text></View>
-              <View style={[s.row, s.totalRow]}><Text style={s.totalLabel}>Total</Text><Text style={s.totalValue}>{formatPrice(subtotal + shipping)}</Text></View>
-            </>
-          ) : (
-            <View style={[s.row, s.totalRow]}><Text style={s.totalLabel}>Total</Text><Text style={s.totalValue}>{formatPrice(subtotal)}</Text></View>
-          )}
+          <View style={s.row}><Text style={s.rowText}>Shipping</Text><Text style={s.rowText}>{shipping === 0 ? 'Free' : formatPrice(shipping)}</Text></View>
+          <View style={[s.row, s.totalRow]}><Text style={s.totalLabel}>Estimated total</Text><Text style={s.totalValue}>{formatPrice(subtotal + shipping)}</Text></View>
         </View>
         <Text style={[s.note, toFree <= 0 && { color: colors.leaf }]}>
           {toFree <= 0 ? 'You get free shipping.' : `Add ${formatPrice(toFree)} more for free shipping.`}
         </Text>
 
-        {!dbMode ? (
-          whatsappReady(waNumber) ? (
-            <Pressable style={s.btn} onPress={orderViaWhatsAppOnly}><Text style={s.btnText}>Order on WhatsApp</Text></Pressable>
-          ) : (
-            <Text style={s.note}>Ordering isn’t open yet. Please check back soon.</Text>
-          )
-        ) : (
-          <>
+        <>
             <Text style={s.h2}>Your details</Text>
             <Field label="Full name" value={form.name} onChangeText={set('name')} error={shown('name')} autoComplete="name" />
             <Field label="Phone number" value={form.phone} onChangeText={set('phone')} error={shown('phone')} keyboardType="phone-pad" autoComplete="tel" />
@@ -182,32 +176,20 @@ export default function Cart() {
             <Field label="PIN code" value={form.pincode} onChangeText={set('pincode')} error={shown('pincode')} keyboardType="number-pad" maxLength={6} />
             <Field label="Notes (optional)" value={form.notes} onChangeText={set('notes')} multiline />
 
-            {!canOrder && (
-              <View style={s.warn}>
-                {loading ? (
-                  <Text style={s.warnText}>Loading the latest prices…</Text>
-                ) : (
-                  <>
-                    <Text style={s.warnText}>We couldn’t load the latest prices, so ordering is paused for a moment.</Text>
-                    <Pressable onPress={reload}><Text style={s.link}>Try again</Text></Pressable>
-                  </>
-                )}
-              </View>
-            )}
             {!!orderError && <Text style={s.err}>{orderError}</Text>}
 
             <Pressable
-              style={[s.btn, (!canOrder || placing) && s.btnOff]}
+              style={[s.btn, placing && s.btnOff]}
               onPress={submit}
-              disabled={!canOrder || placing}
+              disabled={placing}
               accessibilityRole="button"
             >
               {placing ? <ActivityIndicator color="#FFF" /> : <Text style={s.btnText}>Place order</Text>}
             </Pressable>
-            <Text style={s.fine}>The final total is confirmed when you place the order. You’ll pay after we confirm it.</Text>
+            <Text style={s.fine}>WhatsApp will open with your order details. Review them and tap Send. We’ll confirm the final total and payment with you.</Text>
           </>
-        )}
       </View>
+      <PageVisitCounter page="cart" />
     </ScrollView>
   );
 }

@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCatalog } from '../../src/data/CatalogContext';
 import ProductCard from '../../src/components/ProductCard';
 import { colors } from '../../src/theme';
+import PageVisitCounter from '../../src/components/PageVisitCounter';
 
 export default function Shop() {
   const { products, categories } = useCatalog();
@@ -54,6 +55,7 @@ export default function Shop() {
         keyExtractor={(p) => p.id}
         renderItem={({ item }) => <ProductCard product={item} />}
         ListEmptyComponent={<Text style={s.empty}>No products match. Try another word or category.</Text>}
+        ListFooterComponent={<PageVisitCounter page="shop" />}
         contentContainerStyle={{ paddingBottom: 30 }}
       />
     </View>
