@@ -40,13 +40,22 @@ export async function placeOrder(input: {
 
 // A number that was never set (or is still the placeholder) must not receive real orders.
 export const BUSINESS_WHATSAPP_NUMBER = '919154462626';
-export function whatsappUrl(text: string) {
-  return `https://wa.me/${BUSINESS_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+export function whatsappReady(number: string) {
+  const digits = number.replace(/\D/g, '');
+  return digits.length >= 8 && digits.length <= 15;
+}
+
+export function whatsappUrl(text: string): string;
+export function whatsappUrl(number: string, text: string): string;
+export function whatsappUrl(numberOrText: string, maybeText?: string) {
+  const number = maybeText === undefined ? BUSINESS_WHATSAPP_NUMBER : numberOrText;
+  const text = maybeText === undefined ? numberOrText : maybeText;
+  return `https://wa.me/${number.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 }
 
 export function orderMessage(opts: {
   orderNo?: number; name?: string; phone?: string; email?: string; address?: Address; notes?: string; lines: CartLine[];
-  subtotal: number; shippingFee?: number; total: number;
+  subtotal: number; shippingFee?: number; total: number; paymentMethod?: string;
 }) {
   const parts: string[] = [opts.orderNo ? `New order #${opts.orderNo}` : 'New order'];
   if (opts.name) parts.push(`Name: ${opts.name}`);
@@ -57,6 +66,7 @@ export function orderMessage(opts: {
     parts.push(`Address: ${[a.line1, a.line2, a.city, a.state].filter(Boolean).join(', ')} - ${a.pincode}`);
   }
   if (opts.notes) parts.push(`Notes: ${opts.notes}`);
+  if (opts.paymentMethod) parts.push(`Payment method: ${opts.paymentMethod}`);
   parts.push('', 'Items:');
   for (const l of opts.lines) {
     parts.push(`${l.qty} x ${l.product.name} (${l.weight}) = ${formatPrice(priceFor(l.product, l.weight) * l.qty)}`);

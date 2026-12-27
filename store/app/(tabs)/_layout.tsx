@@ -5,8 +5,8 @@ import { useCart } from '../../src/context/CartContext';
 import { renderHeaderTitle } from '../../src/components/headerTitle';
 
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
-const icon = (name: Icon) => ({ color, size }: { color: string; size: number }) =>
-  <Ionicons name={name} color={color} size={size} />;
+const icon = (name: Icon) => ({ color, size }: { color: unknown; size: number }) =>
+  <Ionicons name={name} color={typeof color === 'string' ? color : colors.muted} size={size} />;
 
 export default function TabsLayout() {
   const { count } = useCart();

@@ -1,17 +1,14 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { pageMetadata } from '../../src/seo';
-import { CartLine, useCart } from '../../src/context/CartContext';
+import { useCart } from '../../src/context/CartContext';
 import { useCatalog } from '../../src/data/CatalogContext';
-import { supabase } from '../../src/lib/supabase';
-import { Address, PlacedOrder, orderMessage, placeOrder, whatsappReady, whatsappUrl } from '../../src/lib/orders';
+import { Address, orderMessage, whatsappReady, whatsappUrl } from '../../src/lib/orders';
 import { priceFor } from '../../src/data/products';
 import { colors, radius } from '../../src/theme';
 import { formatPrice } from '../../src/format';
 import ProductImage from '../../src/components/ProductImage';
-
-type Placed = { order: PlacedOrder; name: string; phone: string; address: Address; lines: CartLine[] };
 
 function Field({ label, error, ...props }: TextInputProps & { label: string; error?: string }) {
   return (
@@ -24,21 +21,17 @@ function Field({ label, error, ...props }: TextInputProps & { label: string; err
 }
 
 export default function Cart() {
-  const { lines, subtotal, setQty, clear, ready } = useCart();
-  const { settings, source, loading, error: catalogError, reload } = useCatalog();
+  const { lines, subtotal, setQty, ready } = useCart();
+  const { settings } = useCatalog();
   const router = useRouter();
 
   const [form, setForm] = useState({ name: '', phone: '', email: '', line1: '', line2: '', city: '', state: '', pincode: '', notes: '' });
   const [tried, setTried] = useState(false);
-  const [placing, setPlacing] = useState(false);
   const [orderError, setOrderError] = useState('');
-  const [placed, setPlaced] = useState<Placed | null>(null);
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   if (!ready) return null; // wait for the saved cart so "empty" doesn't flash
 
-  const dbMode = !!supabase;                 // orders are saved in the database
-  const canOrder = dbMode && source === 'live';
   const waNumber = settings.whatsappNumber;
   const shipping = subtotal >= settings.freeShippingAbove ? 0 : settings.shippingFee;
 
@@ -57,64 +50,20 @@ export default function Cart() {
   const submit = async () => {
     setTried(true);
     setOrderError('');
-    if (!valid || placing || !canOrder) return;
-    setPlacing(true);
+    if (!valid || !whatsappReady(waNumber)) return;
     try {
       const address: Address = { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode };
-      const order = await placeOrder({ name: form.name, phone: form.phone, email: form.email, address, notes: form.notes, lines });
-      setPlaced({ order, name: form.name.trim(), phone: form.phone.trim(), address, lines: [...lines] });
-      clear();
+      const shippingFee = subtotal >= settings.freeShippingAbove ? 0 : settings.shippingFee;
+      const message = orderMessage({
+        name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim() || undefined,
+        address, notes: form.notes.trim() || undefined, lines, subtotal, shippingFee,
+        total: subtotal + shippingFee, paymentMethod: 'Cash on delivery',
+      });
+      await Linking.openURL(whatsappUrl(waNumber, message));
     } catch (e: any) {
-      setOrderError(e?.message || 'Something went wrong. Please try again.');
-    } finally {
-      setPlacing(false);
+      setOrderError(e?.message || 'Could not open WhatsApp. Please try again.');
     }
   };
-
-  // ---------- order placed ----------
-  if (placed) {
-    const { order } = placed;
-    const send = () =>
-      Linking.openURL(
-        whatsappUrl(
-          waNumber,
-          orderMessage({
-            orderNo: order.orderNo, name: placed.name, phone: placed.phone, address: placed.address, lines: placed.lines,
-            subtotal: order.subtotal, shippingFee: order.shippingFee, total: order.total,
-          })
-        )
-      );
-    return (
-      <ScrollView contentContainerStyle={s.page}>
-        <View style={s.wrap}>
-          <Text style={s.doneTitle}>Order #{order.orderNo} saved</Text>
-          <Text style={s.doneSub}>Thank you, {placed.name}.</Text>
-          <View style={s.card}>
-            {placed.lines.map((l) => (
-              <View key={l.product.id + l.weight} style={s.row}>
-                <Text style={s.rowText}>{l.qty} × {l.product.name} ({l.weight})</Text>
-                <Text style={s.rowText}>{formatPrice(priceFor(l.product, l.weight) * l.qty)}</Text>
-              </View>
-            ))}
-            <View style={s.row}><Text style={s.rowText}>Subtotal</Text><Text style={s.rowText}>{formatPrice(order.subtotal)}</Text></View>
-            <View style={s.row}><Text style={s.rowText}>Shipping</Text><Text style={s.rowText}>{order.shippingFee === 0 ? 'Free' : formatPrice(order.shippingFee)}</Text></View>
-            <View style={[s.row, s.totalRow]}><Text style={s.totalLabel}>Total</Text><Text style={s.totalValue}>{formatPrice(order.total)}</Text></View>
-          </View>
-          {whatsappReady(waNumber) ? (
-            <>
-              <Text style={s.note}>Send your order to us on WhatsApp so we can confirm it and arrange payment.</Text>
-              <Pressable style={s.btn} onPress={send} accessibilityRole="button"><Text style={s.btnText}>Send on WhatsApp</Text></Pressable>
-            </>
-          ) : (
-            <Text style={s.note}>We have your order and will contact you on {placed.phone} to confirm it and arrange payment.</Text>
-          )}
-          <Pressable onPress={() => { setPlaced(null); setTried(false); router.push('/shop'); }}>
-            <Text style={s.link}>Continue shopping</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    );
-  }
 
   // ---------- empty cart ----------
   if (lines.length === 0) {
@@ -128,9 +77,6 @@ export default function Cart() {
 
   // ---------- cart + checkout ----------
   const toFree = settings.freeShippingAbove - subtotal;
-  const orderViaWhatsAppOnly = () =>
-    Linking.openURL(whatsappUrl(waNumber, orderMessage({ lines, subtotal, total: subtotal })));
-
   return (
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
       <View style={s.wrap}>
@@ -151,27 +97,14 @@ export default function Cart() {
 
         <View style={s.card}>
           <View style={s.row}><Text style={s.rowText}>Subtotal</Text><Text style={s.rowText}>{formatPrice(subtotal)}</Text></View>
-          {dbMode ? (
-            <>
-              <View style={s.row}><Text style={s.rowText}>Shipping</Text><Text style={s.rowText}>{shipping === 0 ? 'Free' : formatPrice(shipping)}</Text></View>
-              <View style={[s.row, s.totalRow]}><Text style={s.totalLabel}>Total</Text><Text style={s.totalValue}>{formatPrice(subtotal + shipping)}</Text></View>
-            </>
-          ) : (
-            <View style={[s.row, s.totalRow]}><Text style={s.totalLabel}>Total</Text><Text style={s.totalValue}>{formatPrice(subtotal)}</Text></View>
-          )}
+          <View style={s.row}><Text style={s.rowText}>Shipping</Text><Text style={s.rowText}>{shipping === 0 ? 'Free' : formatPrice(shipping)}</Text></View>
+          <View style={[s.row, s.totalRow]}><Text style={s.totalLabel}>Total</Text><Text style={s.totalValue}>{formatPrice(subtotal + shipping)}</Text></View>
         </View>
         <Text style={[s.note, toFree <= 0 && { color: colors.leaf }]}>
           {toFree <= 0 ? 'You get free shipping.' : `Add ${formatPrice(toFree)} more for free shipping.`}
         </Text>
 
-        {!dbMode ? (
-          whatsappReady(waNumber) ? (
-            <Pressable style={s.btn} onPress={orderViaWhatsAppOnly}><Text style={s.btnText}>Order on WhatsApp</Text></Pressable>
-          ) : (
-            <Text style={s.note}>Ordering isn’t open yet. Please check back soon.</Text>
-          )
-        ) : (
-          <>
+        <>
             <Text style={s.h2}>Your details</Text>
             <Field label="Full name" value={form.name} onChangeText={set('name')} error={shown('name')} autoComplete="name" />
             <Field label="Phone number" value={form.phone} onChangeText={set('phone')} error={shown('phone')} keyboardType="phone-pad" autoComplete="tel" />
@@ -182,32 +115,20 @@ export default function Cart() {
             <Field label="State" value={form.state} onChangeText={set('state')} error={shown('state')} />
             <Field label="PIN code" value={form.pincode} onChangeText={set('pincode')} error={shown('pincode')} keyboardType="number-pad" maxLength={6} />
             <Field label="Notes (optional)" value={form.notes} onChangeText={set('notes')} multiline />
-
-            {!canOrder && (
-              <View style={s.warn}>
-                {loading ? (
-                  <Text style={s.warnText}>Loading the latest prices…</Text>
-                ) : (
-                  <>
-                    <Text style={s.warnText}>We couldn’t load the latest prices, so ordering is paused for a moment.</Text>
-                    <Pressable onPress={reload}><Text style={s.link}>Try again</Text></Pressable>
-                  </>
-                )}
-              </View>
-            )}
+            <Text style={s.label}>Payment method</Text>
+            <View style={s.paymentChoice}><Text style={s.paymentChoiceText}>Cash on delivery</Text><Text style={s.paymentSelected}>Selected</Text></View>
+            <Text style={s.fine}>Your order details will open in WhatsApp. Press Send there to place your order.</Text>
             {!!orderError && <Text style={s.err}>{orderError}</Text>}
 
             <Pressable
-              style={[s.btn, (!canOrder || placing) && s.btnOff]}
+              style={[s.btn, !whatsappReady(waNumber) && s.btnOff]}
               onPress={submit}
-              disabled={!canOrder || placing}
+              disabled={!whatsappReady(waNumber)}
               accessibilityRole="button"
             >
-              {placing ? <ActivityIndicator color="#FFF" /> : <Text style={s.btnText}>Place order</Text>}
+              <Text style={s.btnText}>Continue to WhatsApp</Text>
             </Pressable>
-            <Text style={s.fine}>The final total is confirmed when you place the order. You’ll pay after we confirm it.</Text>
-          </>
-        )}
+        </>
       </View>
     </ScrollView>
   );
@@ -234,6 +155,9 @@ const s = StyleSheet.create({
   totalValue: { fontSize: 20, fontWeight: '800', color: colors.chili },
   note: { marginTop: 10, color: colors.muted, fontSize: 14 },
   fine: { marginTop: 10, color: colors.muted, fontSize: 12, textAlign: 'center' },
+  paymentChoice: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.leaf, borderRadius: radius.sm, padding: 12 },
+  paymentChoiceText: { color: colors.ink, fontWeight: '700' },
+  paymentSelected: { color: colors.leaf, fontWeight: '700', fontSize: 13 },
   h2: { fontSize: 20, fontWeight: '800', color: colors.ink, marginTop: 24, marginBottom: 6 },
   field: { marginTop: 10 },
   label: { fontWeight: '600', color: colors.ink, marginBottom: 4, fontSize: 14 },
@@ -246,8 +170,6 @@ const s = StyleSheet.create({
   btnOff: { backgroundColor: '#C9C2B8' },
   btnText: { color: '#FFF', fontWeight: '800', fontSize: 16 },
   link: { marginTop: 14, textAlign: 'center', color: colors.leaf, fontWeight: '700' },
-  doneTitle: { fontSize: 26, fontWeight: '800', color: colors.ink, marginTop: 10 },
-  doneSub: { color: colors.muted, marginTop: 4, marginBottom: 12, fontSize: 16 },
 });
 
 export function generateMetadata() {
