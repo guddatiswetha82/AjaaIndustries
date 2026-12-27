@@ -65,10 +65,11 @@ async function fetchLive(): Promise<CatalogData> {
   });
 
   const map: Record<string, unknown> = Object.fromEntries((s.data ?? []).map((r: any) => [r.key, r.value]));
+  const whatsappDigits = String(map.whatsapp_number ?? '').replace(/\D/g, '');
   const settings: Settings = {
     freeShippingAbove: num(map.free_shipping_above, defaults.freeShippingAbove),
     shippingFee: num(map.shipping_fee, defaults.shippingFee),
-    whatsappNumber: String(map.whatsapp_number ?? defaults.whatsappNumber).replace(/\D/g, ''),
+    whatsappNumber: whatsappDigits.length >= 8 && whatsappDigits.length <= 15 ? whatsappDigits : defaults.whatsappNumber,
   };
   return { products, categories, settings };
 }
