@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { pageMetadata } from '../src/seo';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../src/lib/supabase';
 import { colors, radius } from '../src/theme';
@@ -267,3 +268,7 @@ const s = StyleSheet.create({
   totalValue: { fontSize: 18, fontWeight: '800', color: colors.chili },
   payRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10, flexWrap: 'wrap' },
 });
+
+export function generateMetadata() {
+  return pageMetadata({ title: 'Admin | Ajaa Industries', description: 'Shop administration.', path: '/admin', noindex: true });
+}

@@ -1,28 +1,12 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [
+  "framework": null,
+  "buildCommand": "npx expo export --platform web && cp dist/+not-found.html dist/404.html",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "rewrites": [
     {
-      "source": "/",
-      "destination": "/importers",
-      "permanent": false,
-      "missing": [
-        {
-          "type": "header",
-          "key": "x-vercel-ip-country",
-          "value": "IN"
-        },
-        {
-          "type": "cookie",
-          "key": "ajaa-market",
-          "value": "retail"
-        },
-        {
-          "type": "query",
-          "key": "market",
-          "value": "india"
-        }
-      ]
+      "source": "/product/:id",
+      "destination": "/product/[id]"
     }
-  ],
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  ]
 }

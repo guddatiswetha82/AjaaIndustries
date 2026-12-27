@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useCatalog } from '../../src/data/CatalogContext';
 import ProductCard from '../../src/components/ProductCard';
 import { colors } from '../../src/theme';
-import PageVisitCounter from '../../src/components/PageVisitCounter';
+import { pageMetadata } from '../../src/seo';
 
 export default function Shop() {
   const { products, categories } = useCatalog();
@@ -13,7 +13,11 @@ export default function Shop() {
   const [picked, setPicked] = useState<string | null>(null);
   const category = picked ?? params.category ?? 'all';
   const { width } = useWindowDimensions();
-  const cols = width >= 1000 ? 4 : width >= 700 ? 3 : 2;
+  // The pre-built page always has 2 columns; switch to the real count right after the page loads
+  // so the browser's first draw matches the pre-built HTML.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const cols = !mounted ? 2 : width >= 1000 ? 4 : width >= 700 ? 3 : 2;
 
   const list = useMemo(
     () =>
@@ -29,6 +33,7 @@ export default function Shop() {
 
   return (
     <View style={s.page}>
+      <Text style={s.h1} role="heading" aria-level={1}>Shop veg and non-veg pickles</Text>
       <TextInput
         style={s.search}
         placeholder="Search products"
@@ -53,9 +58,8 @@ export default function Shop() {
         initialNumToRender={24}
         data={list}
         keyExtractor={(p) => p.id}
-        renderItem={({ item }) => <ProductCard product={item} />}
+        renderItem={({ item }) => <ProductCard product={item} headingLevel={2} />}
         ListEmptyComponent={<Text style={s.empty}>No products match. Try another word or category.</Text>}
-        ListFooterComponent={<PageVisitCounter page="shop" />}
         contentContainerStyle={{ paddingBottom: 30 }}
       />
     </View>
@@ -63,6 +67,7 @@ export default function Shop() {
 }
 
 const s = StyleSheet.create({
+  h1: { fontSize: 22, fontWeight: '800', color: colors.ink, marginBottom: 10 },
   page: { flex: 1, width: '100%', maxWidth: 1100, alignSelf: 'center', padding: 12 },
   search: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16, color: colors.ink },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 10, flexShrink: 0 },
@@ -72,3 +77,11 @@ const s = StyleSheet.create({
   tabTextOn: { color: '#FFF' },
   empty: { textAlign: 'center', color: colors.muted, marginTop: 40 },
 });
+
+export function generateMetadata() {
+  return pageMetadata({
+    title: 'Shop Veg & Non-Veg Pickles Online | Ajaa Industries',
+    description: 'Browse all Ajaa Industries pickles: gongura, tomato, mango, ginger and chilli, plus chicken, mutton and prawn pickles in 250g, 500g and 1kg jars.',
+    path: '/shop',
+  });
+}

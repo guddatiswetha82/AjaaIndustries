@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 
 import {
   Pressable,
@@ -6,10 +6,9 @@ import {
   StyleSheet,
   Text,
   View,
-  Platform,
 } from 'react-native';
 
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 
 import { Product } from '../../src/data/products';
 
@@ -20,9 +19,10 @@ import ProductCard from '../../src/components/ProductCard';
 import PickleHeroCarousel from '../../src/components/PickleHeroCarousel';
 
 import { colors } from '../../src/theme';
+import JsonLd from '../../src/components/JsonLd';
+import { DEFAULT_OG_IMAGE, HOME_DESC, HOME_TITLE, pageMetadata, siteJsonLd } from '../../src/seo';
 
 import { formatPrice } from '../../src/format';
-import PageVisitCounter from '../../src/components/PageVisitCounter';
 
 
 function Section({
@@ -37,7 +37,7 @@ function Section({
 
   return (
     <>
-      <Text style={s.h2}>{title}</Text>
+      <Text style={s.h2} role="heading" aria-level={2}>{title}</Text>
 
       <View style={s.grid}>
 
@@ -58,14 +58,6 @@ function Section({
 export default function Home() {
 
   const router = useRouter();
-  const { market } = useLocalSearchParams<{ market?: string }>();
-
-  useEffect(() => {
-    if (Platform.OS !== 'web' || market !== 'india') return;
-    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `ajaa-market=retail; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
-    router.replace('/');
-  }, [market, router]);
 
   const {
     products,
@@ -84,10 +76,15 @@ export default function Home() {
 
         <PickleHeroCarousel products={products} />
 
+        {/* The page's single main heading, with a short intro that says what the shop sells */}
+        <Text style={s.h1} role="heading" aria-level={1}>Homemade veg and non-veg pickles</Text>
+        <Text style={s.intro}>Gongura, tomato, mango, ginger and chilli pickles, plus chicken, mutton and prawn pickles, in 250g, 500g and 1kg jars. Order online from Ajaa Industries.</Text>
+        <JsonLd data={siteJsonLd()} />
+
 
         {/* CATEGORIES */}
 
-        <Text style={s.h2}>
+        <Text style={s.h2} role="heading" aria-level={2}>
           Explore Our Categories
         </Text>
 
@@ -166,8 +163,6 @@ export default function Home() {
 
       </View>
 
-      <PageVisitCounter page="home" />
-
     </ScrollView>
 
   );
@@ -176,6 +171,8 @@ export default function Home() {
 
 
 const s = StyleSheet.create({
+  h1: { fontSize: 24, fontWeight: '800', color: colors.ink, marginTop: 22 },
+  intro: { fontSize: 15, color: colors.muted, marginTop: 6, lineHeight: 22 },
 
   page: {
     alignItems: 'center',
@@ -245,3 +242,7 @@ const s = StyleSheet.create({
   },
 
 });
+
+export function generateMetadata() {
+  return pageMetadata({ title: HOME_TITLE, description: HOME_DESC, path: '/', image: DEFAULT_OG_IMAGE });
+}

@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, config } from '../../src/theme';
 import { useCart } from '../../src/context/CartContext';
+import { renderHeaderTitle } from '../../src/components/headerTitle';
 
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
 const icon = (name: Icon) => ({ color, size }: { color: string; size: number }) =>
@@ -12,6 +13,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
+        headerTitle: renderHeaderTitle,
         tabBarActiveTintColor: colors.chili,
         tabBarInactiveTintColor: colors.muted,
         headerStyle: { backgroundColor: colors.surface },

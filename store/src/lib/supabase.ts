@@ -13,14 +13,15 @@ export const supabaseConfigured = Boolean(url && key);
 // Shoppers never sign in, so nothing is stored for them. The owner's login is kept on
 // the device so the admin page doesn't ask again after a refresh.
 // null = not configured (the app then uses its bundled catalog).
+// While the website is pre-built on the server (no browser, no storage) the client must not
+// try to read or save a login, otherwise the build crashes with "window is not defined".
+const building = typeof window === 'undefined';
+
 export const supabase: SupabaseClient | null = supabaseConfigured
   ? createClient(url as string, key as string, {
-      auth: {
-        storage: AsyncStorage,
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: false,
-      },
+      auth: building
+        ? { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+        : { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     })
   : null;
 
