@@ -38,7 +38,7 @@ export default function Cart() {
   const errs = {
     name: form.name.trim().length < 2 ? 'Enter your full name' : '',
     phone: /^[0-9+ -]{8,15}$/.test(form.phone.trim()) ? '' : 'Enter a valid phone number',
-    email: form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim()) ? 'Enter a valid email address' : '',
+    email: /^\S+@\S+\.\S+$/.test(form.email.trim()) ? '' : 'Enter a valid email address',
     line1: form.line1.trim().length < 3 ? 'Enter your address' : '',
     city: form.city.trim().length < 2 ? 'Enter your city' : '',
     state: form.state.trim().length < 2 ? 'Enter your state' : '',
@@ -108,7 +108,7 @@ export default function Cart() {
             <Text style={s.h2}>Your details</Text>
             <Field label="Full name" value={form.name} onChangeText={set('name')} error={shown('name')} autoComplete="name" />
             <Field label="Phone number" value={form.phone} onChangeText={set('phone')} error={shown('phone')} keyboardType="phone-pad" autoComplete="tel" />
-            <Field label="Email (optional)" value={form.email} onChangeText={set('email')} error={shown('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+            <Field label="Email" value={form.email} onChangeText={set('email')} error={shown('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
             <Field label="Address" value={form.line1} onChangeText={set('line1')} error={shown('line1')} autoComplete="street-address" />
             <Field label="Apartment, landmark (optional)" value={form.line2} onChangeText={set('line2')} />
             <Field label="City" value={form.city} onChangeText={set('city')} error={shown('city')} />
@@ -117,13 +117,14 @@ export default function Cart() {
             <Field label="Notes (optional)" value={form.notes} onChangeText={set('notes')} multiline />
             <Text style={s.label}>Payment method</Text>
             <View style={s.paymentChoice}><Text style={s.paymentChoiceText}>Cash on delivery</Text><Text style={s.paymentSelected}>Selected</Text></View>
+            <Text style={s.fine}>Complete all required fields to enable the WhatsApp button. Apartment/landmark and notes are optional.</Text>
             <Text style={s.fine}>Your order details will open in WhatsApp. Press Send there to place your order.</Text>
             {!!orderError && <Text style={s.err}>{orderError}</Text>}
 
             <Pressable
-              style={[s.btn, !whatsappReady(waNumber) && s.btnOff]}
+              style={[s.btn, (!valid || !whatsappReady(waNumber)) && s.btnOff]}
               onPress={submit}
-              disabled={!whatsappReady(waNumber)}
+              disabled={!valid || !whatsappReady(waNumber)}
               accessibilityRole="button"
             >
               <Text style={s.btnText}>Continue to WhatsApp</Text>
