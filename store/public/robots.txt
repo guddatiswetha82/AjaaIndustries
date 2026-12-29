@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ajaaindustries.com/sitemap.xml
+Sitemap: https://www.ajaaindustries.com/sitemap.xml

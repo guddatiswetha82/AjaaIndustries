@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
+import { pageMetadata } from '../src/seo';
 import { useCatalog } from '../src/data/CatalogContext';
 import { Product, priceFor, weightsOf } from '../src/data/products';
 import ProductImage from '../src/components/ProductImage';
@@ -54,9 +55,9 @@ export default function ImportersPage() {
       <View style={s.wrap} onLayout={(event) => { wrapTopRef.current = event.nativeEvent.layout.y; }}>
         <View style={s.hero}>
           <Text style={s.eyebrow}>Ajaa Industries · Export & wholesale</Text>
-          <Text style={s.title}>Andhra flavor, ready for the world.</Text>
+          <Text style={s.title} role="heading" aria-level={1}>Andhra flavor, ready for the world.</Text>
           <Text style={s.intro}>Explore our pickle range for international importers. Prices below are ex-workshop estimates in US dollars; destination shipping and taxes are quoted separately.</Text>
-          <Pressable style={s.switchButton} onPress={() => router.push({ pathname: '/', params: { market: 'india' } })}>
+          <Pressable style={s.switchButton} onPress={() => router.push('/')}>
             <Text style={s.switchButtonText}>Visit the India store</Text>
           </Pressable>
           <Pressable style={s.whatsappButton} onPress={() => Linking.openURL(whatsappUrl('Hello Ajaa Industries, I have an export enquiry.'))}>
@@ -143,3 +144,11 @@ const s = StyleSheet.create({
   empty: { color: colors.muted, textAlign: 'center', marginTop: 24 },
   footer: { color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 24 },
 });
+
+export function generateMetadata() {
+  return pageMetadata({
+    title: 'Pickles for Importers | Export & Wholesale | Ajaa Industries',
+    description: 'Export and wholesale pickle range from Ajaa Industries for international importers. See indicative prices and request a quote on WhatsApp.',
+    path: '/importers',
+  });
+}

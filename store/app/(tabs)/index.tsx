@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 
 import { Product } from '../../src/data/products';
 
@@ -23,6 +23,7 @@ import JsonLd from '../../src/components/JsonLd';
 import { DEFAULT_OG_IMAGE, HOME_DESC, HOME_TITLE, pageMetadata, siteJsonLd } from '../../src/seo';
 
 import { formatPrice } from '../../src/format';
+import PageVisitCounter from '../../src/components/PageVisitCounter';
 
 
 function Section({
@@ -58,7 +59,6 @@ function Section({
 export default function Home() {
 
   const router = useRouter();
-
   const {
     products,
     categories,
@@ -79,6 +79,7 @@ export default function Home() {
         {/* The page's single main heading, with a short intro that says what the shop sells */}
         <Text style={s.h1} role="heading" aria-level={1}>Homemade veg and non-veg pickles</Text>
         <Text style={s.intro}>Gongura, tomato, mango, ginger and chilli pickles, plus chicken, mutton and prawn pickles, in 250g, 500g and 1kg jars. Order online from Ajaa Industries.</Text>
+        <Link href="/importers" style={s.exportLink}>Importing or buying wholesale? See our export range →</Link>
         <JsonLd data={siteJsonLd()} />
 
 
@@ -163,6 +164,8 @@ export default function Home() {
 
       </View>
 
+      <PageVisitCounter page="home" />
+
     </ScrollView>
 
   );
@@ -172,6 +175,7 @@ export default function Home() {
 
 const s = StyleSheet.create({
   h1: { fontSize: 24, fontWeight: '800', color: colors.ink, marginTop: 22 },
+  exportLink: { marginTop: 8, fontSize: 14, fontWeight: '700', color: colors.leaf },
   intro: { fontSize: 15, color: colors.muted, marginTop: 6, lineHeight: 22 },
 
   page: {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { GenerateMetadataFunction } from 'expo-router/server';
 import { useCatalog } from '../../src/data/CatalogContext';
@@ -9,6 +9,8 @@ import { BRAND, breadcrumbJsonLd, pageMetadata, productDescription, productImage
 import ProductImage from '../../src/components/ProductImage';
 import PurchasePanel from '../../src/components/PurchasePanel';
 import { colors, radius } from '../../src/theme';
+import { whatsappUrl } from '../../src/lib/orders';
+import PageVisitCounter from '../../src/components/PageVisitCounter';
 
 // One pre-built page per product, so search engines get the full HTML without running scripts.
 export function generateStaticParams() {
@@ -45,7 +47,11 @@ export default function ProductScreen() {
         <Pressable onPress={() => router.push('/cart')}>
           <Text style={s.cartLink}>Go to cart</Text>
         </Pressable>
+        <Pressable style={s.enquiryButton} onPress={() => Linking.openURL(whatsappUrl(`Product enquiry: ${product.name}\nPlease share availability and details.`))}>
+          <Text style={s.enquiryText}>Ask about this product on WhatsApp</Text>
+        </Pressable>
       </View>
+      <PageVisitCounter page={`product-${product.id}`} />
     </ScrollView>
   );
 }
@@ -56,5 +62,7 @@ const s = StyleSheet.create({
   photo: { aspectRatio: 1, backgroundColor: '#FBEFD2', borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   name: { fontSize: 26, fontWeight: '800', color: colors.ink, marginTop: 18 },
   cartLink: { marginTop: 16, textAlign: 'center', color: colors.leaf, fontWeight: '700' },
+  enquiryButton: { marginTop: 18, backgroundColor: colors.leaf, padding: 13, borderRadius: 99, alignItems: 'center' },
+  enquiryText: { color: '#FFF', fontWeight: '800' },
   missing: { padding: 24, color: colors.ink },
 });

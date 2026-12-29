@@ -3,8 +3,9 @@ import type { Product } from './data/products';
 import { fromPrice, priceFor, weightsOf } from './data/products';
 
 // Everything the search engines see about the site is defined here and in each page's
-// generateMetadata. If the domain ever changes, change SITE_URL and run scripts/generate-seo.mjs.
-export const SITE_URL = 'https://ajaaindustries.com';
+// generateMetadata. The live site redirects ajaaindustries.com to www.ajaaindustries.com, so
+// www is the main address. If that ever changes, change SITE_URL and run scripts/generate-seo.mjs.
+export const SITE_URL = 'https://www.ajaaindustries.com';
 export const BRAND = 'Ajaa Industries';
 
 export const HOME_TITLE = 'Ajaa Industries | Homemade Veg & Non-Veg Pickles Online';
