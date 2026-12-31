@@ -9,7 +9,7 @@ const data = readFileSync('src/data/products.ts', 'utf8');
 const ids = [...data.matchAll(/\{ id: '([^']+)', name: '[^']+', category:/g)].map((m) => m[1]);
 if (ids.length === 0) throw new Error('No products found in src/data/products.ts');
 
-const urls = ['/', '/shop', '/importers', ...ids.map((id) => `/product/${id}`)];
+const urls = ['/', '/shop', '/wholesale', '/importers', ...ids.map((id) => `/product/${id}`)];
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   urls.map((u) => `  <url><loc>${SITE_URL}${u}</loc></url>`).join('\n') + `\n</urlset>\n`;
 mkdirSync('public/img/products', { recursive: true });

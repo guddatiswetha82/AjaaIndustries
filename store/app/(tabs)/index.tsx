@@ -24,6 +24,7 @@ import { DEFAULT_OG_IMAGE, HOME_DESC, HOME_TITLE, pageMetadata, siteJsonLd } fro
 
 import { formatPrice } from '../../src/format';
 import PageVisitCounter from '../../src/components/PageVisitCounter';
+import SiteFooter from '../../src/components/SiteFooter';
 
 
 function Section({
@@ -79,7 +80,7 @@ export default function Home() {
         {/* The page's single main heading, with a short intro that says what the shop sells */}
         <Text style={s.h1} role="heading" aria-level={1}>Homemade veg and non-veg pickles</Text>
         <Text style={s.intro}>Gongura, tomato, mango, ginger and chilli pickles, plus chicken, mutton and prawn pickles, in 250g, 500g and 1kg jars. Order online from Ajaa Industries.</Text>
-        <Link href="/importers" style={s.exportLink}>Importing or buying wholesale? See our export range →</Link>
+        <Link href="/wholesale" style={s.exportLink}>Wholesale, export or white label? Enquire here →</Link>
         <JsonLd data={siteJsonLd()} />
 
 
@@ -164,6 +165,7 @@ export default function Home() {
 
       </View>
 
+      <SiteFooter />
       <PageVisitCounter page="home" />
 
     </ScrollView>

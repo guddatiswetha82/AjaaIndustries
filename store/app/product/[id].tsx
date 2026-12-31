@@ -11,6 +11,7 @@ import PurchasePanel from '../../src/components/PurchasePanel';
 import { colors, radius } from '../../src/theme';
 import { whatsappUrl } from '../../src/lib/orders';
 import PageVisitCounter from '../../src/components/PageVisitCounter';
+import SiteFooter from '../../src/components/SiteFooter';
 
 // One pre-built page per product, so search engines get the full HTML without running scripts.
 export function generateStaticParams() {
@@ -51,6 +52,7 @@ export default function ProductScreen() {
           <Text style={s.enquiryText}>Ask about this product on WhatsApp</Text>
         </Pressable>
       </View>
+      <SiteFooter />
       <PageVisitCounter page={`product-${product.id}`} />
     </ScrollView>
   );

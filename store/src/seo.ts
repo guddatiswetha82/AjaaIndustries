@@ -1,6 +1,7 @@
 import type { Metadata } from 'expo-router/server';
 import type { Product } from './data/products';
 import { fromPrice, priceFor, weightsOf } from './data/products';
+import { business } from './business';
 
 // Everything the search engines see about the site is defined here and in each page's
 // generateMetadata. The live site redirects ajaaindustries.com to www.ajaaindustries.com, so
@@ -44,10 +45,27 @@ export function pageMetadata(o: { title: string; description: string; path: stri
 }
 
 // ---- structured data (JSON-LD) ----
+// Contact details appear here only when filled in (src/business.ts).
+const organizationDetails = () => {
+  const o: Record<string, unknown> = {};
+  if (business.phone.trim()) o.telephone = business.phone.trim();
+  if (business.email.trim()) o.email = business.email.trim();
+  const a = business.address;
+  if (a.line1 || a.city) {
+    o.address = {
+      '@type': 'PostalAddress',
+      streetAddress: [a.line1, a.line2].filter(Boolean).join(', '),
+      addressLocality: a.city, addressRegion: a.state, postalCode: a.pincode, addressCountry: 'IN',
+    };
+  }
+  if (business.fssai.trim()) o.identifier = { '@type': 'PropertyValue', propertyID: 'FSSAI licence', value: business.fssai.trim() };
+  return o;
+};
+
 export const siteJsonLd = () => ({
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: BRAND, url: SITE_URL },
+    { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: BRAND, url: SITE_URL, ...organizationDetails() },
     { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: BRAND, publisher: { '@id': `${SITE_URL}/#organization` }, inLanguage: 'en-IN' },
   ],
 });

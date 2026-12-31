@@ -6,6 +6,7 @@ import ProductCard from '../../src/components/ProductCard';
 import { colors } from '../../src/theme';
 import { pageMetadata } from '../../src/seo';
 import PageVisitCounter from '../../src/components/PageVisitCounter';
+import SiteFooter from '../../src/components/SiteFooter';
 
 export default function Shop() {
   const { products, categories } = useCatalog();
@@ -61,7 +62,7 @@ export default function Shop() {
         keyExtractor={(p) => p.id}
         renderItem={({ item }) => <ProductCard product={item} headingLevel={2} />}
         ListEmptyComponent={<Text style={s.empty}>No products match. Try another word or category.</Text>}
-        ListFooterComponent={<PageVisitCounter page="shop" />}
+        ListFooterComponent={<><SiteFooter /><PageVisitCounter page="shop" /></>}
         contentContainerStyle={{ paddingBottom: 30 }}
       />
     </View>

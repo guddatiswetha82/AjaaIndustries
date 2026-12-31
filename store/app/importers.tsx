@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { pageMetadata } from '../src/seo';
 import { useCatalog } from '../src/data/CatalogContext';
 import { Product, priceFor, weightsOf } from '../src/data/products';
@@ -10,6 +10,7 @@ import { formatUSD, importerPriceUSD, IMPORTER_RATE_AS_OF, INR_PER_USD_FOR_IMPOR
 import { colors, radius } from '../src/theme';
 import { whatsappUrl } from '../src/lib/orders';
 import PageVisitCounter from '../src/components/PageVisitCounter';
+import SiteFooter from '../src/components/SiteFooter';
 
 function ImporterProductCard({ product, category }: { product: Product; category: string }) {
   const [hovered, setHovered] = useState(false);
@@ -57,6 +58,7 @@ export default function ImportersPage() {
           <Text style={s.eyebrow}>Ajaa Industries · Export & wholesale</Text>
           <Text style={s.title} role="heading" aria-level={1}>Andhra flavor, ready for the world.</Text>
           <Text style={s.intro}>Explore our pickle range for international importers. Prices below are ex-workshop estimates in US dollars; destination shipping and taxes are quoted separately.</Text>
+          <Link href="/wholesale" style={s.bulkLink}>Wholesale, export and white label →</Link>
           <Pressable style={s.switchButton} onPress={() => router.push('/')}>
             <Text style={s.switchButtonText}>Visit the India store</Text>
           </Pressable>
@@ -105,6 +107,7 @@ export default function ImportersPage() {
         <Text style={s.footer}>USD prices use ₹{INR_PER_USD_FOR_IMPORTERS.toFixed(2)} per $1, multiplied by 2. Reference rate as of {IMPORTER_RATE_AS_OF}; this is a fixed catalog rate and may be revised. Contact Ajaa Industries to confirm export availability, shipping, and taxes.</Text>
         </View>
       </View>
+      <SiteFooter />
       <PageVisitCounter page="importers" />
     </ScrollView>
   );
@@ -117,6 +120,7 @@ const s = StyleSheet.create({
   eyebrow: { color: '#F3CA74', fontSize: 13, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1 },
   title: { color: '#FFF9EE', fontSize: 34, lineHeight: 41, fontWeight: '900', maxWidth: 620, marginTop: 12 },
   intro: { color: '#F4EBDD', fontSize: 16, lineHeight: 24, maxWidth: 680, marginTop: 12 },
+  bulkLink: { color: '#F3CA74', fontWeight: '800', fontSize: 15, marginTop: 14 },
   switchButton: { alignSelf: 'flex-start', backgroundColor: '#F3CA74', borderRadius: 99, paddingHorizontal: 18, paddingVertical: 11, marginTop: 20 },
   switchButtonText: { color: colors.ink, fontWeight: '800' },
   whatsappButton: { alignSelf: 'flex-start', backgroundColor: '#25D366', borderRadius: 99, paddingHorizontal: 18, paddingVertical: 11, marginTop: 12 },
@@ -147,8 +151,8 @@ const s = StyleSheet.create({
 
 export function generateMetadata() {
   return pageMetadata({
-    title: 'Pickles for Importers | Export & Wholesale | Ajaa Industries',
-    description: 'Export and wholesale pickle range from Ajaa Industries for international importers. See indicative prices and request a quote on WhatsApp.',
+    title: 'Export Price List for Importers | Ajaa Industries',
+    description: 'Indicative export prices in US dollars for Ajaa Industries pickles. Ask for a formal quote with shipping and taxes on WhatsApp.',
     path: '/importers',
   });
 }
